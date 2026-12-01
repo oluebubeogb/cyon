@@ -1,0 +1,55 @@
+import Link from "next/link";
+import { BookOpen, Bookmark, CalendarDays, Search, ArrowRight } from "lucide-react";
+import { PageHeading } from "@/components/ui/PageHeading";
+import { BibleCategories } from "@/components/bible/BibleCategories";
+import { liturgicalDay, lagosToday, prettyDate } from "@/lib/liturgy/calendar";
+import { readingsFor } from "@/lib/liturgy/readings";
+import { litColor } from "@/lib/liturgy/colors";
+import { getViewer } from "@/lib/auth";
+import { defaultTranslation } from "@/lib/bible/server";
+
+export const metadata = { title: "Bible" };
+export const dynamic = "force-dynamic";
+
+
+export default async function BiblePage() {
+  const today = lagosToday();
+  const [viewer, r, tr] = await Promise.all([getViewer(), readingsFor(today), defaultTranslation()]);
+  const day = r.day ?? liturgicalDay(today);
+  const c = litColor(day.color);
+  return (
+    <div className="container-page py-8">
+      <PageHeading icon={<BookOpen />}>The Bible</PageHeading>
+
+      <div className="mt-6 grid gap-4 md:grid-cols-[1.3fr_1fr]">
+        <Link href="/readings" className="card card-lift block overflow-hidden no-underline" data-testid="today-card">
+          <div className="lit-band" style={{ background: c.hex }} aria-hidden="true" />
+          <div className="p-5">
+            <p className="flex items-center gap-2 text-sm font-bold text-brand"><CalendarDays className="h-4 w-4" aria-hidden="true" />Today’s Mass readings · {prettyDate(today)}</p>
+            <h2 className="mt-1 text-xl font-semibold text-ink">{day.title}</h2>
+            <p className="muted text-sm"><span className="lit-swatch" style={{ background: c.hex }} aria-hidden="true" /> {c.name} · {day.seasonName}</p>
+            {r.readings.length > 0 && (
+              <ul className="mt-3 space-y-0.5 text-[0.95rem] text-ink/85">
+                {r.readings.filter((x) => x.slot === "first" || x.slot === "psalm" || x.slot === "second" || x.slot === "gospel").slice(0, 4).map((x) => <li key={x.label + x.citation}><span className="muted">{x.label}:</span> {x.main.label}</li>)}
+              </ul>
+            )}
+            <span className="link-arrow mt-3 inline-flex items-center gap-1 font-semibold text-brand">Read them in full <ArrowRight className="h-4 w-4" aria-hidden="true" /></span>
+          </div>
+        </Link>
+        <div className="card p-5">
+          <form action="/search" className="flex gap-2" role="search">
+            <input type="hidden" name="type" value="bible" />
+            <label className="sr-only" htmlFor="bq">Search the Bible</label>
+            <input id="bq" name="q" className="input" placeholder="Search the Bible, or type John 3:16" />
+            <button className="btn-primary" aria-label="Search"><Search className="h-4 w-4" aria-hidden="true" /></button>
+          </form>
+          <p className="muted mt-2 text-sm">Search words (“merciful”), a phrase in quotes, or go straight to a passage.</p>
+          {viewer && <Link href="/bible/bookmarks" className="btn-soft btn-sm mt-4"><Bookmark className="h-4 w-4" aria-hidden="true" />My bookmarks</Link>}
+        </div>
+      </div>
+
+      <BibleCategories />
+      {tr && <p className="muted mt-10 text-sm">Text: {tr.name}. {tr.license}. Source: <a href={tr.sourceUrl ?? undefined} rel="noopener" target="_blank">{tr.source}</a>. Verse numbers follow modern Catholic Bibles; hover a verse to see its Douay number. See <Link href="/credits">credits</Link>.</p>}
+    </div>
+  );
+}

@@ -1,0 +1,36 @@
+import Link from "next/link";
+import { interestsList } from "@/lib/content";
+import { InterestPhoto } from "@/components/InterestPhoto";
+import { ArrowRight, Sparkles } from "lucide-react";
+import { PageHeading } from "@/components/ui/PageHeading";
+
+export const metadata = { title: "Interests" };
+
+export default async function Interests() {
+  const list = await interestsList();
+  return (
+    <div className="container-page py-10">
+      <PageHeading icon={<Sparkles />} className="fade-up">Interests</PageHeading>
+      <p className="fade-up mt-2 max-w-2xl text-lg text-ink/75" style={{ animationDelay: "120ms" }}>
+        Prayer is the heart of CYON. From that heart we grow together in faith, skills, care and leadership, in every parish and diocese.
+      </p>
+      <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {list.map((i, n) => (
+          <li key={i.id} className="fade-up" style={{ animationDelay: `${160 + n * 70}ms` }}>
+            <Link href={`/interests/${i.slug}`} className="card card-lift group block h-full overflow-hidden no-underline">
+              <div className="interest-img aspect-[3/2]">
+                <InterestPhoto it={i} loading={n > 2 ? "lazy" : undefined} className="h-full w-full object-cover" />
+                <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-ink/35 to-transparent" aria-hidden="true" />
+                <h2 className="absolute bottom-3 left-4 text-2xl font-semibold text-white drop-shadow">{i.name}</h2>
+              </div>
+              <div className="flex items-end gap-3 p-5">
+                <p className="flex-1 text-ink/75">{i.summary}</p>
+                <ArrowRight className="h-5 w-5 shrink-0 text-brand transition-transform group-hover:translate-x-1" aria-hidden="true" />
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

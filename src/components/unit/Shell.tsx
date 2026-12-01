@@ -1,0 +1,61 @@
+import Link from "next/link";
+import type { Unit } from "@/db/schema";
+import { LEVEL_LABEL } from "@/lib/permissions";
+import { mediaUrl } from "@/lib/storage";
+import { urlFromChain } from "@/lib/units";
+import { Sparkles, Flower2 } from "lucide-react";
+import { UnitAvatar } from "@/components/ui/Avatar";
+
+export function Breadcrumbs({ chain, extra }: { chain: Unit[]; extra?: { label: string; href?: string }[] }) {
+  const items = chain.map((u, i) => ({ label: u.level === "national" ? "National" : u.shortName ?? u.name, href: urlFromChain(chain.slice(0, i + 1)) }));
+  const all = [...items, ...(extra ?? [])];
+  return (
+    <nav aria-label="Breadcrumb" className="text-sm">
+      <ol className="flex flex-wrap items-center gap-1 text-white/90">
+        {all.map((it, i) => (
+          <li key={i} className="flex items-center gap-1">
+            {i > 0 && <span aria-hidden="true" className="text-white/60">›</span>}
+            {it.href && i < all.length - 1 ? <Link href={it.href} className="text-white/90 no-underline hover:underline">{it.label}</Link> : <span aria-current={i === all.length - 1 ? "page" : undefined} className="font-semibold text-white">{it.label}</span>}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+const DEFAULT_HERO = "/images/cyon-hero-1600.webp";
+
+export function UnitHero({ unit, chain, heroImage, title, subtitle, compact, extraCrumbs, children }: { children?: React.ReactNode; unit: Unit; chain: Unit[]; heroImage: string; title?: string; subtitle?: string | null; compact?: boolean; extraCrumbs?: { label: string; href?: string }[] }) {
+  const img = mediaUrl(unit.coverImage) ?? heroImage;
+  const isMary = !unit.coverImage && img.startsWith("/images/cyon-hero");
+  return (
+    <section className="hero relative overflow-hidden bg-ink">
+      <picture>
+        {isMary && <source media="(max-width: 640px)" srcSet="/images/cyon-hero-mobile-900.webp" />}
+        {isMary && <source media="(min-width: 1700px)" srcSet="/images/cyon-hero-2400.webp" />}
+        <img src={isMary ? DEFAULT_HERO : img} alt="" aria-hidden="true" fetchPriority="high"
+          className={`hero-img absolute inset-0 h-full w-full object-cover ${isMary ? "object-[50%_0%] sm:object-[80%_40%]" : ""} ${isMary ? "opacity-95" : "opacity-80"}`} />
+      </picture>
+      <div className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/30 to-transparent" />
+      <div className={`absolute inset-0 hidden bg-gradient-to-r ${isMary ? "from-ink/80 via-ink/45 to-transparent" : "from-ink/50 to-transparent"} sm:block`} />
+      <div className="hero-shine pointer-events-none absolute inset-0" aria-hidden="true" />
+      <div className={`container-page relative ${compact ? "py-8 sm:py-10" : isMary ? "pt-60 pb-12 sm:py-28" : "py-16 sm:py-28"}`}>
+        {chain.length > 1 || extraCrumbs ? <div className="fade-up"><Breadcrumbs chain={chain} extra={extraCrumbs} /></div> : null}
+        <div className="mt-3 flex items-center gap-4">
+          {unit.level !== "national" && <span className="fade-up hidden sm:block"><UnitAvatar unit={unit} size={compact ? 52 : 72} className="shadow-lg ring-4! ring-white/70!" /></span>}
+          <div className="min-w-0">
+            <p className="fade-up text-xs font-bold uppercase tracking-[0.2em] text-powder" style={{ animationDelay: "40ms" }}>{unit.level === "national" ? "Catholic Youth Organisation of Nigeria" : LEVEL_LABEL[unit.level]}</p>
+            <h1 className={`fade-up mt-1 max-w-3xl font-semibold text-white drop-shadow-sm ${compact ? "text-3xl sm:text-4xl" : "text-4xl sm:text-6xl"}`} style={{ animationDelay: "90ms" }}>{title ?? unit.name}</h1>
+          </div>
+        </div>
+        {subtitle && <p className="fade-up mt-3 max-w-2xl text-lg text-white/90" style={{ animationDelay: "150ms" }}>{subtitle}</p>}
+        {unit.patron && !compact && <p className="fade-up mt-3 inline-flex items-center gap-1.5 text-sm text-powder" style={{ animationDelay: "190ms" }}><Sparkles className="h-4 w-4" aria-hidden="true" />Patron saint: {unit.patron}</p>}
+        {children && <div className="fade-up mt-6 flex flex-wrap gap-2" style={{ animationDelay: "230ms" }}>{children}</div>}
+      </div>
+    </section>
+  );
+}
+
+export function Empty({ children }: { children: React.ReactNode }) {
+  return <div className="fade-in rounded-2xl border border-dashed border-sage bg-mist/40 p-6 text-center text-ink/70"><Flower2 className="mx-auto mb-2 h-6 w-6 text-sage" aria-hidden="true" />{children}</div>;
+}
